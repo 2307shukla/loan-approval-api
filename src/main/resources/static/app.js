@@ -76,11 +76,18 @@ function signOut() {
 async function loadCustomers() {
   const customers = await api('GET', '/api/customer/all');
   const select = $('loan-form').elements.customerId;
-  select.replaceChildren(...customers.map(c => {
+  const options = customers.map(c => {
     const option = el('option', c.customerId + ' (' + c.name + ')');
     option.value = c.customerId;
     return option;
-  }));
+  });
+  if (!options.length) {
+    const hint = el('option', 'Add a customer first (step 1)');
+    hint.value = '';
+    options.push(hint);
+  }
+  select.replaceChildren(...options);
+  $('loan-form').querySelector('button').disabled = !customers.length;
 }
 
 async function loadLoans() {
