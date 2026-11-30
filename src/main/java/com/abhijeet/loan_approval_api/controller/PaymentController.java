@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -18,13 +19,14 @@ public class PaymentController {
     private PaymentService paymentService;
 
     @Operation(summary = "Make a payment",
-               description = "Process a payment for a customer")
+               description = "Record a payment; with loanId it reduces that loan's balance")
     @PostMapping("/make")
     public Payment makePayment(
             @RequestParam String customerId,
-            @RequestParam Double amount,
-            @RequestParam String paymentType) {
-        return paymentService.makePayment(customerId, amount, paymentType);
+            @RequestParam BigDecimal amount,
+            @RequestParam String paymentType,
+            @RequestParam(required = false) Long loanId) {
+        return paymentService.makePayment(customerId, amount, paymentType, loanId);
     }
 
     @Operation(summary = "Get payments by customer",

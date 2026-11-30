@@ -6,9 +6,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.math.BigDecimal;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class LoanServiceTest {
+
+    private static final BigDecimal HUNDRED_THOUSAND = new BigDecimal("100000");
 
     @ParameterizedTest
     @CsvSource({
@@ -21,7 +25,7 @@ class LoanServiceTest {
         "900, 5000000, PENDING"
     })
     void decisionFollowsTheDocumentedTable(int score, double amount, String expected) {
-        assertEquals(expected, DecisionEngine.decide(score, amount).decision());
+        assertEquals(expected, DecisionEngine.decide(score, BigDecimal.valueOf(amount)).decision());
     }
 
     @Test
@@ -33,16 +37,16 @@ class LoanServiceTest {
 
     @Test
     void emiMatchesTheStandardFormula() {
-        assertEquals(8884.88, EmiCalculator.monthlyInstallment(100_000, 12.0, 12), 0.001);
+        assertEquals(new BigDecimal("8884.88"), EmiCalculator.monthlyInstallment(HUNDRED_THOUSAND, 12.0, 12));
     }
 
     @Test
     void scheduleRepaysThePrincipalExactly() {
-        var rows = EmiCalculator.schedule(100_000, 12.0, 12);
-        double principal = rows.stream().mapToDouble(r -> r.principal()).sum();
-        assertEquals(100_000, principal, 0.001);
-        assertEquals(1000.00, rows.get(0).interest(), 0.001);
-        assertEquals(0, rows.get(11).balance(), 0.001);
+        var rows = EmiCalculator.schedule(HUNDRED_THOUSAND, 12.0, 12);
+        BigDecimal principal = rows.stream().map(r -> r.principal()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, principal.compareTo(HUNDRED_THOUSAND));
+        assertEquals(new BigDecimal("1000.00"), rows.get(0).interest());
+        assertEquals(0, rows.get(11).balance().signum());
     }
 
     @Test

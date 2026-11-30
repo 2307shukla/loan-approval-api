@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -20,4 +21,10 @@ public interface LoanRepository extends JpaRepository<LoanApplication, Long> {
         + "l.reviewedBy = :reviewer, l.reviewedAt = :at where l.id = :id and l.decision = 'PENDING'")
     int review(@Param("id") Long id, @Param("decision") String decision, @Param("reason") String reason,
                @Param("reviewer") String reviewer, @Param("at") LocalDateTime at);
+
+    /** Conditional update, so concurrent payments can never take a loan past its total. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update LoanApplication l set l.amountRepaid = coalesce(l.amountRepaid, 0) + :amount "
+        + "where l.id = :id and coalesce(l.amountRepaid, 0) + :amount <= :total")
+    int repay(@Param("id") Long id, @Param("amount") BigDecimal amount, @Param("total") BigDecimal total);
 }

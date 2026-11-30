@@ -9,11 +9,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 public class LoanService {
+
+    public record Balance(BigDecimal totalPayable, BigDecimal paid, BigDecimal outstanding, String status) {
+    }
 
     private static final Logger logger = LoggerFactory.getLogger(LoanService.class);
 
@@ -28,17 +32,29 @@ public class LoanService {
     }
 
     @Transactional
-    public LoanApplication applyLoan(String customerId, Double loanAmount, String purpose, int tenureMonths) {
+    public LoanApplication applyLoan(String customerId, BigDecimal loanAmount, String purpose, int tenureMonths,
+                                     BigDecimal monthlyIncome) {
         Amounts.requireText(customerId, "Customer ID");
         Amounts.require(loanAmount, "Loan amount");
         Amounts.requireText(purpose, "Purpose");
         if (tenureMonths < 6 || tenureMonths > 360) {
             throw new IllegalArgumentException("Tenure must be between 6 and 360 months");
         }
+        if (monthlyIncome != null) {
+            Amounts.require(monthlyIncome, "Monthly income");
+        }
         access.requireCustomer(customerId);
 
         int score = CreditScoreService.scoreFor(customerId);
         DecisionEngine.Decision decision = DecisionEngine.decide(score, loanAmount);
+        if (monthlyIncome != null && !DecisionEngine.REJECTED.equals(decision.decision())) {
+            BigDecimal instalments = openInstalments(customerId).add(EmiCalculator.monthlyInstallment(
+                loanAmount, DecisionEngine.annualRate(score), tenureMonths));
+            if (!DecisionEngine.affordable(instalments, monthlyIncome)) {
+                decision = new DecisionEngine.Decision(DecisionEngine.REJECTED,
+                    "Instalments would exceed 50% of monthly income");
+            }
+        }
         LoanApplication app = new LoanApplication();
         app.setCustomerId(customerId);
         app.setLoanAmount(loanAmount);
@@ -78,8 +94,25 @@ public class LoanService {
         return find(id);
     }
 
-    public List<LoanApplication> getAllLoans() {
-        return access.visible(loans::findAll, loans::findByCustomerIdIn);
+    public List<LoanApplication> getAllLoans(String decision) {
+        if (decision != null && !List.of(DecisionEngine.APPROVED, DecisionEngine.PENDING,
+                DecisionEngine.REJECTED).contains(decision)) {
+            throw new IllegalArgumentException("Decision must be APPROVED, PENDING or REJECTED");
+        }
+        List<LoanApplication> visible = access.visible(loans::findAll, loans::findByCustomerIdIn);
+        return decision == null ? visible
+            : visible.stream().filter(loan -> decision.equals(loan.getDecision())).toList();
+    }
+
+    /** Monthly instalments of the customer's approved loans that are not yet repaid. */
+    private BigDecimal openInstalments(String customerId) {
+        return loans.findByCustomerIdIn(List.of(customerId)).stream()
+            .filter(loan -> DecisionEngine.APPROVED.equals(loan.getDecision())
+                && loan.getInterestRate() != null && loan.getMonthlyInstallment() != null)
+            .filter(loan -> loan.getAmountRepaid() == null
+                || loan.getAmountRepaid().compareTo(totalPayable(loan)) < 0)
+            .map(LoanApplication::getMonthlyInstallment)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     public LoanApplication getLoanById(Long id) {
@@ -93,6 +126,34 @@ public class LoanService {
             throw AccessService.conflict("A repayment schedule exists only for approved loans with terms");
         }
         return EmiCalculator.schedule(loan.getLoanAmount(), loan.getInterestRate(), loan.getTenureMonths());
+    }
+
+    public Balance getBalance(Long id) {
+        LoanApplication loan = getLoanById(id);
+        BigDecimal total = totalPayable(loan);
+        BigDecimal paid = loan.getAmountRepaid() == null ? BigDecimal.ZERO : loan.getAmountRepaid();
+        BigDecimal outstanding = total.subtract(paid);
+        return new Balance(total, paid, outstanding, outstanding.signum() == 0 ? "CLOSED" : "ACTIVE");
+    }
+
+    /** Applies a payment to an approved loan of this customer. */
+    @Transactional
+    public void repay(Long id, String customerId, BigDecimal amount) {
+        LoanApplication loan = getLoanById(id);
+        if (!loan.getCustomerId().equals(customerId)) {
+            throw AccessService.notFound("Loan not found with ID: " + id);
+        }
+        if (loans.repay(id, amount, totalPayable(loan)) == 0) {
+            throw AccessService.conflict("Payment is more than the outstanding balance");
+        }
+    }
+
+    private BigDecimal totalPayable(LoanApplication loan) {
+        if (!DecisionEngine.APPROVED.equals(loan.getDecision())
+                || loan.getInterestRate() == null || loan.getTenureMonths() == null) {
+            throw AccessService.conflict("Only approved loans with terms have a balance");
+        }
+        return EmiCalculator.totalPayable(loan.getLoanAmount(), loan.getInterestRate(), loan.getTenureMonths());
     }
 
     public List<LoanEvent> getHistory(Long id) {

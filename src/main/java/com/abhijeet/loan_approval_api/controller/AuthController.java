@@ -4,6 +4,7 @@ import com.abhijeet.loan_approval_api.entity.User;
 import com.abhijeet.loan_approval_api.repository.UserRepository;
 import com.abhijeet.loan_approval_api.security.JwtUtil;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -39,6 +40,7 @@ public class AuthController {
 
     @Operation(summary = "Register a new user",
                description = "Username of 3-50 characters, password of at least 8")
+    @SecurityRequirements
     @PostMapping("/register")
     public Map<String, String> register(@RequestBody Map<String, String> request) {
         String username = request.get("username");
@@ -64,6 +66,7 @@ public class AuthController {
 
     @Operation(summary = "Login",
                description = "Login with username and password - returns JWT token")
+    @SecurityRequirements
     @PostMapping("/login")
     public Map<String, String> login(@RequestBody Map<String, String> request) {
         String username = request.get("username");

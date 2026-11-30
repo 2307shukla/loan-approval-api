@@ -5,7 +5,9 @@ import com.abhijeet.loan_approval_api.repository.PaymentRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -15,20 +17,27 @@ public class PaymentService {
 
     private final PaymentRepository payments;
     private final AccessService access;
+    private final LoanService loans;
 
-    public PaymentService(PaymentRepository payments, AccessService access) {
+    public PaymentService(PaymentRepository payments, AccessService access, LoanService loans) {
         this.payments = payments;
         this.access = access;
+        this.loans = loans;
     }
 
-    public Payment makePayment(String customerId, Double amount, String paymentType) {
+    @Transactional
+    public Payment makePayment(String customerId, BigDecimal amount, String paymentType, Long loanId) {
         Amounts.requireText(customerId, "Customer ID");
         Amounts.require(amount, "Payment amount");
         Amounts.requireText(paymentType, "Payment type");
         access.requireCustomer(customerId);
+        if (loanId != null) {
+            loans.repay(loanId, customerId, amount);
+        }
         Payment payment = new Payment();
         payment.setCustomerId(customerId);
         payment.setAmount(amount);
+        payment.setLoanId(loanId);
         payment.setPaymentType(paymentType);
         payment.setStatus("SUCCESS");
         logger.info("Payment recorded for customerId: {}", customerId);

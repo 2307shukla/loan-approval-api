@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -30,20 +31,22 @@ public class LoanController {
             @NotBlank(message = "Customer ID is required")
             String customerId,
             @RequestParam
-            Double loanAmount,
+            BigDecimal loanAmount,
             @RequestParam
             @NotBlank(message = "Purpose is required")
             String purpose,
             @RequestParam(defaultValue = "60")
-            int tenureMonths) {
-        return loanService.applyLoan(customerId, loanAmount, purpose, tenureMonths);
+            int tenureMonths,
+            @RequestParam(required = false)
+            BigDecimal monthlyIncome) {
+        return loanService.applyLoan(customerId, loanAmount, purpose, tenureMonths, monthlyIncome);
     }
 
     @Operation(summary = "Get all loan applications",
-               description = "Returns list of all loan applications")
+               description = "Loans you may see; decision=PENDING gives the officer's review queue")
     @GetMapping("/all")
-    public List<LoanApplication> getAllLoans() {
-        return loanService.getAllLoans();
+    public List<LoanApplication> getAllLoans(@RequestParam(required = false) String decision) {
+        return loanService.getAllLoans(decision);
     }
 
     @Operation(summary = "Get loan by ID",
@@ -67,6 +70,13 @@ public class LoanController {
     @GetMapping("/{id}/schedule")
     public List<EmiCalculator.Instalment> getSchedule(@PathVariable Long id) {
         return loanService.getSchedule(id);
+    }
+
+    @Operation(summary = "Get loan balance",
+               description = "Total payable, paid and outstanding for an approved loan")
+    @GetMapping("/{id}/balance")
+    public LoanService.Balance getBalance(@PathVariable Long id) {
+        return loanService.getBalance(id);
     }
 
     @Operation(summary = "Get decision history",

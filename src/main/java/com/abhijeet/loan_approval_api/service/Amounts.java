@@ -1,15 +1,19 @@
 package com.abhijeet.loan_approval_api.service;
 
+import java.math.BigDecimal;
+
 final class Amounts {
 
-    private static final double MAX = 100_000_000;
+    private static final BigDecimal MAX = BigDecimal.valueOf(100_000_000);
 
     private Amounts() {
     }
 
-    static void require(Double amount, String name) {
-        if (amount == null || !Double.isFinite(amount) || amount <= 0 || amount > MAX) {
-            throw new IllegalArgumentException(name + " must be greater than 0 and at most 100000000");
+    static void require(BigDecimal amount, String name) {
+        if (amount == null || amount.signum() <= 0 || amount.compareTo(MAX) > 0
+                || amount.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException(
+                name + " must be greater than 0, at most 100000000, with up to 2 decimals");
         }
     }
 

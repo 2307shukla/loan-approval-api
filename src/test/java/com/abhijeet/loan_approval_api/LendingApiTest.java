@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 import java.util.function.IntPredicate;
 
@@ -224,5 +225,85 @@ class LendingApiTest {
         assertEquals(first.get("id").asLong(), second.get("id").asLong());
         int score = CreditScoreService.scoreFor("polygenelubricants");
         assertEquals(true, score >= 300 && score <= 900);
+    }
+
+    private ResultActions repay(String token, String customerId, long loanId, String amount) throws Exception {
+        return as(token, post("/api/payment/make").param("customerId", customerId)
+            .param("amount", amount).param("paymentType", "UPI").param("loanId", Long.toString(loanId)));
+    }
+
+    @Test
+    void repaymentsReduceTheLoanBalanceUntilItCloses() throws Exception {
+        String alice = newUser();
+        String customer = customerScoring(alice, s -> s >= 750);
+        long loanId = body(as(alice, post("/api/loan/apply").param("customerId", customer)
+            .param("loanAmount", "100000").param("purpose", "Car").param("tenureMonths", "12"))).get("id").asLong();
+        String balance = "/api/loan/" + loanId + "/balance";
+
+        JsonNode start = body(as(alice, get(balance)).andExpect(status().isOk()));
+        assertEquals("ACTIVE", start.get("status").asText());
+        assertEquals(0.0, start.get("paid").asDouble());
+        BigDecimal total = new BigDecimal(start.get("totalPayable").asText());
+
+        repay(alice, customer, loanId, "8768.35").andExpect(status().isOk())
+            .andExpect(jsonPath("$.loanId").value(loanId));
+        assertEquals(0, total.subtract(new BigDecimal("8768.35")).compareTo(
+            new BigDecimal(body(as(alice, get(balance))).get("outstanding").asText())));
+
+        repay(alice, customer, loanId, total.toPlainString()).andExpect(status().isConflict());
+        repay(alice, customer, loanId, "10.001").andExpect(status().isBadRequest());
+        repay(alice, customer, loanId, total.subtract(new BigDecimal("8768.35")).toPlainString())
+            .andExpect(status().isOk());
+        as(alice, get(balance)).andExpect(jsonPath("$.status").value("CLOSED"));
+        repay(alice, customer, loanId, "1").andExpect(status().isConflict());
+        as(alice, get("/api/payment/customer/" + customer)).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void repaymentsNeedAnApprovedLoanOfThatCustomer() throws Exception {
+        String alice = newUser();
+        String bob = newUser();
+        String customer = customerScoring(alice, s -> s >= 600);
+        String other = customerScoring(bob, s -> s >= 600);
+        long pending = body(apply(alice, customer, "2000000")).get("id").asLong();
+
+        repay(alice, customer, pending, "10").andExpect(status().isConflict());
+        repay(bob, other, pending, "10").andExpect(status().isNotFound());
+        repay(alice, customer, 999999, "10").andExpect(status().isNotFound());
+        as(alice, get("/api/loan/" + pending + "/balance")).andExpect(status().isConflict());
+        as(bob, get("/api/loan/" + pending + "/balance")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void officerCanFilterTheReviewQueue() throws Exception {
+        String alice = newUser();
+        String customer = customerScoring(alice, s -> s >= 600);
+        apply(alice, customer, "1000");
+        apply(alice, customer, "2000000");
+
+        as(alice, get("/api/loan/all")).andExpect(jsonPath("$.length()").value(2));
+        as(alice, get("/api/loan/all").param("decision", "PENDING"))
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].decision").value("PENDING"));
+        as(alice, get("/api/loan/all").param("decision", "MAYBE")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void instalmentsMayNotExceedHalfTheMonthlyIncome() throws Exception {
+        String alice = newUser();
+        String customer = customerScoring(alice, s -> s >= 750);
+        MockHttpServletRequestBuilder request = post("/api/loan/apply").param("customerId", customer)
+            .param("loanAmount", "100000").param("purpose", "Car").param("tenureMonths", "12");
+        // The instalment is 8768.35 a month.
+        as(alice, request.param("monthlyIncome", "20000"))
+            .andExpect(jsonPath("$.decision").value("APPROVED"));
+        // The first loan's instalment now counts too: 17536.70 is more than half of 20000.
+        as(alice, post("/api/loan/apply").param("customerId", customer).param("loanAmount", "100000")
+                .param("purpose", "Car").param("tenureMonths", "12").param("monthlyIncome", "20000"))
+            .andExpect(jsonPath("$.decision").value("REJECTED"))
+            .andExpect(jsonPath("$.reason").value("Instalments would exceed 50% of monthly income"));
+        as(alice, post("/api/loan/apply").param("customerId", customer).param("loanAmount", "1000")
+                .param("purpose", "Car").param("monthlyIncome", "-1"))
+            .andExpect(status().isBadRequest());
     }
 }
