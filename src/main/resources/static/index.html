@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Loan Approval</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header>
+    <h1>Loan Approval</h1>
+    <nav>
+      <span id="who"></span>
+      <button id="signout" class="secondary" hidden>Sign out</button>
+      <a href="/swagger-ui.html">API docs</a>
+    </nav>
+  </header>
+
+  <main>
+    <p id="message" role="status" hidden></p>
+
+    <section id="signin">
+      <h2>Sign in</h2>
+      <p>This is a demo: scores are simulated and no real money moves. The free server sleeps, so the first request can take a minute.</p>
+      <form id="auth-form">
+        <label>Username <input name="username" required minlength="3" maxlength="50" autocomplete="username"></label>
+        <label>Password <input name="password" type="password" required minlength="8" autocomplete="current-password"></label>
+        <div class="row">
+          <button name="action" value="login">Sign in</button>
+          <button name="action" value="register" class="secondary">Create account</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="app" hidden>
+      <section>
+        <h2>1. Add a customer</h2>
+        <form id="customer-form">
+          <label>Customer ID <input name="customerId" required maxlength="255" placeholder="DEMO104"></label>
+          <label>Name <input name="name" required maxlength="255"></label>
+          <label>Email <input name="email" type="email" required maxlength="255"></label>
+          <label>Phone <input name="phone" required maxlength="255"></label>
+          <button>Add customer</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>2. Apply for a loan</h2>
+        <form id="loan-form">
+          <label>Customer <select name="customerId" required></select></label>
+          <label>Amount <input name="loanAmount" type="number" min="1" max="100000000" step="0.01" value="100000" required></label>
+          <label>Purpose <input name="purpose" required maxlength="255" value="Car"></label>
+          <label>Months <input name="tenureMonths" type="number" min="6" max="360" value="12" required></label>
+          <label>Monthly income (optional) <input name="monthlyIncome" type="number" min="1" step="0.01"></label>
+          <button>Apply</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>3. Your loans</h2>
+        <p id="no-loans">No loans yet.</p>
+        <ul id="loans"></ul>
+      </section>
+
+      <section id="detail" hidden>
+        <h2 id="detail-title"></h2>
+        <p id="detail-reason"></p>
+
+        <div id="review" hidden>
+          <p>Waiting for a loan officer. Only an officer account can decide it.</p>
+          <div class="row">
+            <button type="button" data-decision="APPROVED">Approve</button>
+            <button type="button" data-decision="REJECTED" class="secondary">Reject</button>
+          </div>
+        </div>
+
+        <div id="repayment" hidden>
+          <p id="balance"></p>
+          <form id="pay-form">
+            <label>Payment amount <input name="amount" type="number" min="0.01" step="0.01" required></label>
+            <button>Pay</button>
+          </form>
+          <h3>Repayment schedule</h3>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Month</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Balance</th></tr></thead>
+              <tbody id="schedule"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <h3>Decision history</h3>
+        <ul id="history"></ul>
+      </section>
+    </div>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

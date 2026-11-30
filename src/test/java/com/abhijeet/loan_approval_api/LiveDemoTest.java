@@ -21,8 +21,12 @@ class LiveDemoTest {
     private MockMvc mvc;
 
     @Test
-    void homePageLeadsToSwagger() throws Exception {
-        mvc.perform(get("/")).andExpect(redirectedUrl("/swagger-ui.html"));
+    void homePageIsTheWebDemoAndNeedsNoSignIn() throws Exception {
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(forwardedUrl("index.html"));
+        mvc.perform(get("/index.html")).andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("/swagger-ui.html")));
+        mvc.perform(get("/app.js")).andExpect(status().isOk());
+        mvc.perform(get("/app.css")).andExpect(status().isOk());
     }
 
     @Test
