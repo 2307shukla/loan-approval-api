@@ -27,6 +27,7 @@ class LiveDemoTest {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("/swagger-ui.html")));
         mvc.perform(get("/app.js")).andExpect(status().isOk());
         mvc.perform(get("/app.css")).andExpect(status().isOk());
+        mvc.perform(get("/favicon.svg")).andExpect(status().isOk());
     }
 
     @Test

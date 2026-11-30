@@ -53,6 +53,7 @@ public class SecurityConfig {
                     "/index.html",
                     "/app.js",
                     "/app.css",
+                    "/favicon.svg",
                     "/api/auth/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html",

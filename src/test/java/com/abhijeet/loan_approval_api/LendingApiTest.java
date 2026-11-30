@@ -306,4 +306,13 @@ class LendingApiTest {
                 .param("purpose", "Car").param("monthlyIncome", "-1"))
             .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void loginTellsThePageWhetherThisIsAnOfficer() throws Exception {
+        String name = unique("user");
+        auth("register", credentials(name, "test-only-password")).andExpect(status().isOk());
+        auth("login", credentials(name, "test-only-password")).andExpect(jsonPath("$.role").value("USER"));
+        auth("login", credentials("officer", "test-only-officer-password"))
+            .andExpect(jsonPath("$.role").value("ADMIN"));
+    }
 }

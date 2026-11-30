@@ -69,6 +69,10 @@ function signOut() {
   token = null;
   selected = null;
   sessionStorage.clear();
+  document.querySelectorAll('form').forEach(form => form.reset());
+  ['loans', 'history', 'schedule', 'detail-title', 'detail-reason', 'balance'].forEach(id => $(id).replaceChildren());
+  $('loan-form').elements.customerId.replaceChildren();
+  $('no-loans').hidden = false;
   $('detail').hidden = true;
   show();
 }
@@ -115,7 +119,8 @@ async function openLoan(id) {
   $('detail-title').textContent = 'Loan #' + loan.id + ': ' + loan.decision;
   $('detail-reason').textContent = loan.reason + '. Credit score ' + loan.creditScore
     + (approved ? ', ' + loan.interestRate + '% a year, ' + money(loan.monthlyInstallment) + ' a month.' : '.');
-  $('review').hidden = loan.decision !== 'PENDING';
+  const officer = sessionStorage.getItem('role') === 'ADMIN';
+  $('review').hidden = !(officer && loan.decision === 'PENDING');
   $('repayment').hidden = !approved;
   $('history').replaceChildren(...history.map(h =>
     el('li', h.decision + ' by ' + h.actor + ' on ' + new Date(h.createdAt).toLocaleString() + ': ' + h.note)));
@@ -138,8 +143,10 @@ async function openLoan(id) {
 onSubmit('auth-form', async (values, button, form) => {
   const credentials = { username: values.username, password: values.password };
   if (button && button.value === 'register') await api('POST', '/api/auth/register', null, credentials);
-  token = (await api('POST', '/api/auth/login', null, credentials)).token;
+  const session = await api('POST', '/api/auth/login', null, credentials);
+  token = session.token;
   sessionStorage.setItem('token', token);
+  sessionStorage.setItem('role', session.role);
   sessionStorage.setItem('user', values.username);
   form.reset();
   show(values.username);
