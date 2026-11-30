@@ -1,6 +1,7 @@
 package com.abhijeet.loan_approval_api.entity;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -12,14 +13,18 @@ public class LoanApplication {
     private Long id;
 
     private String customerId;
-    private Double loanAmount;
+    @Column(precision = 15, scale = 2)
+    private BigDecimal loanAmount;
     private String purpose;
     private String decision;
     private String reason;
     private Integer creditScore;
     private Integer tenureMonths;
     private Double interestRate;
-    private Double monthlyInstallment;
+    @Column(precision = 15, scale = 2)
+    private BigDecimal monthlyInstallment;
+    @Column(precision = 15, scale = 2)
+    private BigDecimal amountRepaid;
     private String appliedBy;
     private String reviewedBy;
     private LocalDateTime reviewedAt;
@@ -34,8 +39,8 @@ public class LoanApplication {
     public void setId(Long id) { this.id = id; }
     public String getCustomerId() { return customerId; }
     public void setCustomerId(String customerId) { this.customerId = customerId; }
-    public Double getLoanAmount() { return loanAmount; }
-    public void setLoanAmount(Double loanAmount) { this.loanAmount = loanAmount; }
+    public BigDecimal getLoanAmount() { return loanAmount; }
+    public void setLoanAmount(BigDecimal loanAmount) { this.loanAmount = loanAmount; }
     public String getPurpose() { return purpose; }
     public void setPurpose(String purpose) { this.purpose = purpose; }
     public String getDecision() { return decision; }
@@ -54,8 +59,8 @@ public class LoanApplication {
     public Double getInterestRate() { return interestRate; }
     public void setInterestRate(Double interestRate) { this.interestRate = interestRate; }
 
-    public Double getMonthlyInstallment() { return monthlyInstallment; }
-    public void setMonthlyInstallment(Double monthlyInstallment) { this.monthlyInstallment = monthlyInstallment; }
+    public BigDecimal getMonthlyInstallment() { return monthlyInstallment; }
+    public void setMonthlyInstallment(BigDecimal monthlyInstallment) { this.monthlyInstallment = monthlyInstallment; }
 
     public String getAppliedBy() { return appliedBy; }
     public void setAppliedBy(String appliedBy) { this.appliedBy = appliedBy; }
@@ -65,4 +70,6 @@ public class LoanApplication {
 
     public LocalDateTime getReviewedAt() { return reviewedAt; }
     public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
+
+    public BigDecimal getAmountRepaid() { return amountRepaid; }
 }
