@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByCustomerId(String customerId);
+    List<Payment> findByCustomerIdIn(List<String> customerIds);
 }

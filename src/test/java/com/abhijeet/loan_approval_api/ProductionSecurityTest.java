@@ -25,13 +25,13 @@ class ProductionSecurityTest {
     @Test
     void businessEndpointsRequireAuthentication() throws Exception {
         mockMvc.perform(get("/api/credit/score").param("customerId", "A001"))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isUnauthorized());
     }
 
     @Test
     void h2ConsoleIsNotExposedByDefault() throws Exception {
         // Not permitted by the security config, so an anonymous request is refused.
-        mockMvc.perform(get("/h2-console/")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/h2-console/")).andExpect(status().isUnauthorized());
     }
 
     @Test

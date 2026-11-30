@@ -4,7 +4,6 @@ import com.abhijeet.loan_approval_api.entity.Dispute;
 import com.abhijeet.loan_approval_api.repository.DisputeRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -12,58 +11,48 @@ import java.util.List;
 @Service
 public class DisputeService {
 
-    private static final Logger logger = 
-        LoggerFactory.getLogger(DisputeService.class);
+    private static final Logger logger = LoggerFactory.getLogger(DisputeService.class);
 
-    @Autowired
-    private DisputeRepository disputeRepository;
+    private final DisputeRepository disputes;
+    private final AccessService access;
+
+    public DisputeService(DisputeRepository disputes, AccessService access) {
+        this.disputes = disputes;
+        this.access = access;
+    }
 
     public Dispute raiseDispute(String customerId, String reason) {
-        logger.info("Raising dispute for customerId: {}", customerId);
-
-        if (customerId == null || customerId.isEmpty()) {
-            logger.error("Customer ID is empty!");
-            throw new IllegalArgumentException("Customer ID cannot be empty");
-        }
-        if (reason == null || reason.isEmpty()) {
-            logger.error("Reason is empty!");
-            throw new IllegalArgumentException("Reason cannot be empty");
-        }
-
+        Amounts.requireText(customerId, "Customer ID");
+        Amounts.requireText(reason, "Reason");
+        access.requireCustomer(customerId);
         Dispute dispute = new Dispute();
         dispute.setCustomerId(customerId);
         dispute.setReason(reason);
         dispute.setStatus("OPEN");
-
-        logger.info("Dispute raised successfully for customerId: {}", customerId);
-        return disputeRepository.save(dispute);
+        logger.info("Dispute raised for customerId: {}", customerId);
+        return disputes.save(dispute);
     }
 
     public Dispute resolveDispute(Long id) {
-        logger.info("Resolving dispute with ID: {}", id);
-        Dispute dispute = disputeRepository.findById(id)
-                .orElseThrow(() -> {
-                    logger.error("Dispute not found with ID: {}", id);
-                    return new IllegalArgumentException(
-                        "Dispute not found with ID: " + id);
-                });
+        Dispute dispute = find(id);
+        if ("RESOLVED".equals(dispute.getStatus())) {
+            throw AccessService.conflict("Dispute is already resolved");
+        }
         dispute.setStatus("RESOLVED");
-        logger.info("Dispute RESOLVED with ID: {}", id);
-        return disputeRepository.save(dispute);
+        logger.info("Dispute resolved with ID: {}", id);
+        return disputes.save(dispute);
     }
 
     public Dispute getDisputeStatus(Long id) {
-        logger.info("Fetching dispute status for ID: {}", id);
-        return disputeRepository.findById(id)
-                .orElseThrow(() -> {
-                    logger.error("Dispute not found with ID: {}", id);
-                    return new IllegalArgumentException(
-                        "Dispute not found with ID: " + id);
-                });
+        return access.requireVisible(find(id), Dispute::getCustomerId, "Dispute");
     }
 
     public List<Dispute> getAllDisputes() {
-        logger.info("Fetching all disputes");
-        return disputeRepository.findAll();
+        return access.visible(disputes::findAll, disputes::findByCustomerIdIn);
+    }
+
+    private Dispute find(Long id) {
+        return disputes.findById(id)
+            .orElseThrow(() -> AccessService.notFound("Dispute not found with ID: " + id));
     }
 }

@@ -11,10 +11,12 @@ public class Customer {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true)
     private String customerId;
     private String name;
     private String email;
     private String phone;
+    private String owner;
     private LocalDateTime createdAt;
 
     @PrePersist
@@ -34,4 +36,7 @@ public class Customer {
     public void setPhone(String phone) { this.phone = phone; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public String getOwner() { return owner; }
+    public void setOwner(String owner) { this.owner = owner; }
 }
