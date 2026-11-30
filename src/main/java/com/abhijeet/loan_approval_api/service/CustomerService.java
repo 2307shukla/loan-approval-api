@@ -4,7 +4,6 @@ import com.abhijeet.loan_approval_api.entity.Customer;
 import com.abhijeet.loan_approval_api.repository.CustomerRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -12,52 +11,42 @@ import java.util.List;
 @Service
 public class CustomerService {
 
-    private static final Logger logger = 
-        LoggerFactory.getLogger(CustomerService.class);
+    private static final Logger logger = LoggerFactory.getLogger(CustomerService.class);
 
-    @Autowired
-    private CustomerRepository customerRepository;
+    private final CustomerRepository customers;
+    private final AccessService access;
 
-    public Customer createCustomer(String customerId, String name,
-                                   String email, String phone) {
-        logger.info("Creating customer with customerId: {}", customerId);
+    public CustomerService(CustomerRepository customers, AccessService access) {
+        this.customers = customers;
+        this.access = access;
+    }
 
-        if (customerId == null || customerId.isEmpty()) {
-            logger.error("Customer ID is empty!");
-            throw new IllegalArgumentException("Customer ID cannot be empty");
+    public Customer createCustomer(String customerId, String name, String email, String phone) {
+        Amounts.requireText(customerId, "Customer ID");
+        Amounts.requireText(name, "Name");
+        Amounts.requireText(email, "Email");
+        Amounts.requireText(phone, "Phone");
+        if (email.indexOf('@') < 1 || email.endsWith("@")) {
+            throw new IllegalArgumentException("Email is not valid");
         }
-        if (name == null || name.isEmpty()) {
-            logger.error("Name is empty!");
-            throw new IllegalArgumentException("Name cannot be empty");
+        if (customers.findByCustomerId(customerId) != null) {
+            throw AccessService.conflict("Customer ID is already in use");
         }
-        if (email == null || email.isEmpty()) {
-            logger.error("Email is empty!");
-            throw new IllegalArgumentException("Email cannot be empty");
-        }
-
         Customer customer = new Customer();
         customer.setCustomerId(customerId);
         customer.setName(name);
         customer.setEmail(email);
         customer.setPhone(phone);
-
-        logger.info("Customer created successfully with customerId: {}", customerId);
-        return customerRepository.save(customer);
+        customer.setOwner(access.username());
+        logger.info("Creating customer with customerId: {}", customerId);
+        return customers.save(customer);
     }
 
     public Customer getCustomer(String customerId) {
-        logger.info("Fetching customer with customerId: {}", customerId);
-        Customer customer = customerRepository.findByCustomerId(customerId);
-        if (customer == null) {
-            logger.error("Customer not found with ID: {}", customerId);
-            throw new IllegalArgumentException(
-                "Customer not found with ID: " + customerId);
-        }
-        return customer;
+        return access.requireCustomer(customerId);
     }
 
     public List<Customer> getAllCustomers() {
-        logger.info("Fetching all customers");
-        return customerRepository.findAll();
+        return access.isOfficer() ? customers.findAll() : customers.findByOwner(access.username());
     }
 }

@@ -16,6 +16,13 @@ public class LoanApplication {
     private String purpose;
     private String decision;
     private String reason;
+    private Integer creditScore;
+    private Integer tenureMonths;
+    private Double interestRate;
+    private Double monthlyInstallment;
+    private String appliedBy;
+    private String reviewedBy;
+    private LocalDateTime reviewedAt;
     private LocalDateTime createdAt;
 
     @PrePersist
@@ -37,4 +44,25 @@ public class LoanApplication {
     public void setReason(String reason) { this.reason = reason; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public Integer getCreditScore() { return creditScore; }
+    public void setCreditScore(Integer creditScore) { this.creditScore = creditScore; }
+
+    public Integer getTenureMonths() { return tenureMonths; }
+    public void setTenureMonths(Integer tenureMonths) { this.tenureMonths = tenureMonths; }
+
+    public Double getInterestRate() { return interestRate; }
+    public void setInterestRate(Double interestRate) { this.interestRate = interestRate; }
+
+    public Double getMonthlyInstallment() { return monthlyInstallment; }
+    public void setMonthlyInstallment(Double monthlyInstallment) { this.monthlyInstallment = monthlyInstallment; }
+
+    public String getAppliedBy() { return appliedBy; }
+    public void setAppliedBy(String appliedBy) { this.appliedBy = appliedBy; }
+
+    public String getReviewedBy() { return reviewedBy; }
+    public void setReviewedBy(String reviewedBy) { this.reviewedBy = reviewedBy; }
+
+    public LocalDateTime getReviewedAt() { return reviewedAt; }
+    public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
 }

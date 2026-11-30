@@ -1,10 +1,11 @@
 package com.abhijeet.loan_approval_api.controller;
 
 import com.abhijeet.loan_approval_api.entity.LoanApplication;
+import com.abhijeet.loan_approval_api.entity.LoanEvent;
+import com.abhijeet.loan_approval_api.service.EmiCalculator;
 import com.abhijeet.loan_approval_api.service.LoanService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
@@ -22,19 +23,20 @@ public class LoanController {
     private LoanService loanService;
 
     @Operation(summary = "Apply for a loan",
-               description = "Submit a loan application - returns APPROVED or REJECTED")
+               description = "Submit a loan application - returns APPROVED, PENDING or REJECTED")
     @PostMapping("/apply")
     public LoanApplication applyLoan(
             @RequestParam
             @NotBlank(message = "Customer ID is required")
             String customerId,
             @RequestParam
-            @Min(value = 1, message = "Loan amount must be greater than 0")
             Double loanAmount,
             @RequestParam
             @NotBlank(message = "Purpose is required")
-            String purpose) {
-        return loanService.applyLoan(customerId, loanAmount, purpose);
+            String purpose,
+            @RequestParam(defaultValue = "60")
+            int tenureMonths) {
+        return loanService.applyLoan(customerId, loanAmount, purpose, tenureMonths);
     }
 
     @Operation(summary = "Get all loan applications",
@@ -49,5 +51,28 @@ public class LoanController {
     @GetMapping("/{id}")
     public LoanApplication getLoanById(@PathVariable Long id) {
         return loanService.getLoanById(id);
+    }
+
+    @Operation(summary = "Review a pending loan",
+               description = "Officer only - decision is APPROVED or REJECTED")
+    @PutMapping("/{id}/review")
+    public LoanApplication reviewLoan(@PathVariable Long id,
+            @RequestParam String decision,
+            @RequestParam(required = false) String comment) {
+        return loanService.review(id, decision, comment);
+    }
+
+    @Operation(summary = "Get repayment schedule",
+               description = "Month by month principal and interest for an approved loan")
+    @GetMapping("/{id}/schedule")
+    public List<EmiCalculator.Instalment> getSchedule(@PathVariable Long id) {
+        return loanService.getSchedule(id);
+    }
+
+    @Operation(summary = "Get decision history",
+               description = "Audit trail of every decision on a loan")
+    @GetMapping("/{id}/history")
+    public List<LoanEvent> getHistory(@PathVariable Long id) {
+        return loanService.getHistory(id);
     }
 }
