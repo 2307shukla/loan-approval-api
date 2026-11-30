@@ -1,4 +1,4 @@
-package com.abhijeet.loan_approval_api.security;
+﻿package com.abhijeet.loan_approval_api.security;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,17 +47,20 @@ public class SecurityConfig {
             })
             .authorizeHttpRequests(auth -> {
                 auth.requestMatchers(
-                    "/api/auth/**",
-                    "/swagger-ui/**",
-                    "/swagger-ui.html",
-                    "/v3/api-docs/**",
-                    "/actuator/health",
-                    "/actuator/health/**",
-                    "/actuator/info",
-                    "/error"
-                ).permitAll();
+                "/swagger-ui.html",
+                "/swagger-ui/**",
+                "/v3/api-docs/**",
+                "/v3/api-docs/swagger-config",
+                "/webjars/**"
+            ).permitAll();
                 if (h2ConsoleEnabled) {
-                    auth.requestMatchers("/h2-console/**").permitAll();
+                    auth.requestMatchers(
+                "/swagger-ui.html",
+                "/swagger-ui/**",
+                "/v3/api-docs/**",
+                "/v3/api-docs/swagger-config",
+                "/webjars/**"
+            ).permitAll();
                 }
                 auth.anyRequest().authenticated();
             })
@@ -91,3 +94,4 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 }
+

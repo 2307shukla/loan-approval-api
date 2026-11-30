@@ -1,4 +1,4 @@
-package com.abhijeet.loan_approval_api.security;
+﻿package com.abhijeet.loan_approval_api.security;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -30,7 +30,13 @@ public class JwtFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
-        String authHeader = request.getHeader("Authorization");
+        
+        String path = request.getRequestURI();
+        if (path.startsWith("/v3/api-docs") || path.startsWith("/swagger-ui") || path.startsWith("/webjars")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+String authHeader = request.getHeader("Authorization");
         String token = null;
         String username = null;
 
@@ -57,3 +63,4 @@ public class JwtFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 }
+
