@@ -75,6 +75,7 @@ public class AuthController {
             throw new IllegalArgumentException("Username and password are required");
         }
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(username, password));
-        return Map.of("token", jwtUtil.generateToken(username), "message", "Login successful!");
+        return Map.of("token", jwtUtil.generateToken(username), "message", "Login successful!",
+            "role", userRepository.findByUsername(username).getRole());
     }
 }
