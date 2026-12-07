@@ -4,7 +4,7 @@
 
 A loan's full life, from application to final repayment: instant decisions, officer review, EMI schedules and an audit trail.
 
-### [▶ Try the live demo](https://loan-approval-api-viia.onrender.com/) &nbsp;·&nbsp; [API docs](https://loan-approval-api-viia.onrender.com/swagger-ui.html) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md)
+### [▶ Try the live demo](https://loan-approval-api-viia.onrender.com/) &nbsp;·&nbsp; [Officer dashboard](https://loan-approval-api-viia.onrender.com/admin.html) &nbsp;·&nbsp; [API docs](https://loan-approval-api-viia.onrender.com/swagger-ui.html) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md)
 
 *Free hosting: the first load can take a minute.*
 
@@ -20,12 +20,17 @@ flowchart LR
 ```
 
 ## Highlights
-- **Decisioning:** credit score, amount and affordability rules
-- **Security:** JWT, roles, per-user data isolation, rate limiting
-- **Correct money:** exact decimals; payments can never exceed the balance
-- **Quality:** JUnit and Mockito tests, 80% coverage enforced in CI, PostgreSQL startup check
+- **Decisioning:** credit score, amount and affordability rules, with an eligibility checker
+- **Risk assessment:** 0-100 risk score and LOW / MEDIUM / HIGH grade, with the factors behind it
+- **Fraud detection:** velocity, duplicate, income-mismatch and shared-document checks hold a loan for review
+- **Document verification:** KYC upload with content-type and SHA-256 checks, then officer approval
+- **Repayments:** EMI calculator, month-by-month schedule, balances; payments can never exceed what is owed
+- **Officer dashboard:** analytics, review queue, audit trail and CSV reports
+- **Notifications and audit:** in-app alerts for every decision; every state-changing call is audited
+- **Platform:** JWT and roles, per-user data isolation, rate limiting, request IDs, Caffeine caching
+- **Quality:** 60+ JUnit and Mockito tests, 80% coverage enforced in CI, Docker image
 
-**Built with** Java 21 · Spring Boot · Spring Security · JPA · Flyway · PostgreSQL / H2 · Docker · GitHub Actions
+**Built with** Java 21 · Spring Boot · Spring Security · JPA · Flyway · Caffeine · PostgreSQL / H2 · Docker · GitHub Actions
 
 ## Run it
 ```bash

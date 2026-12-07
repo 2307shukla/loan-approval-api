@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Loan Officer Dashboard</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body class="wide">
+  <header>
+    <h1>Officer dashboard</h1>
+    <nav>
+      <a href="/">Applications</a>
+      <a href="/swagger-ui.html">API docs</a>
+      <button id="refresh" class="secondary">Refresh</button>
+      <button id="csv">Download CSV report</button>
+    </nav>
+  </header>
+  <main>
+    <p id="message" role="status" hidden></p>
+    <section id="signin" hidden>
+      <h2>Officer sign-in required</h2>
+      <p>Sign in as a loan officer on the <a href="/">main page</a> in this tab, then come back here.</p>
+    </section>
+    <div id="dash" hidden>
+      <div class="cards" id="cards"></div>
+      <div class="grid2">
+        <section><h2>Decisions</h2><div id="decisions" class="bars"></div></section>
+        <section><h2>Risk grades</h2><div id="risk" class="bars"></div></section>
+      </div>
+      <section><h2>Applications per month</h2><div id="months" class="bars"></div></section>
+      <section>
+        <h2>Documents awaiting review</h2>
+        <div class="scroll"><table><thead><tr><th>ID</th><th>Customer</th><th>Type</th><th>File</th>
+          <th>Status</th><th>Note</th><th>Action</th></tr></thead><tbody id="docs"></tbody></table></div>
+      </section>
+      <section>
+        <h2>Audit trail (latest 50)</h2>
+        <div class="scroll"><table><thead><tr><th>Time</th><th>Actor</th><th>Call</th><th>Status</th></tr></thead>
+          <tbody id="audit"></tbody></table></div>
+      </section>
+    </div>
+  </main>
+  <script src="/admin.js"></script>
+</body>
+</html>

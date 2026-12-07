@@ -24,11 +24,16 @@ public class LoanService {
     private final LoanRepository loans;
     private final LoanEventRepository events;
     private final AccessService access;
+    private final FraudDetector fraud;
+    private final NotificationService notifications;
 
-    public LoanService(LoanRepository loans, LoanEventRepository events, AccessService access) {
+    public LoanService(LoanRepository loans, LoanEventRepository events, AccessService access,
+                       FraudDetector fraud, NotificationService notifications) {
         this.loans = loans;
         this.events = events;
         this.access = access;
+        this.fraud = fraud;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -46,15 +51,22 @@ public class LoanService {
         access.requireCustomer(customerId);
 
         int score = CreditScoreService.scoreFor(customerId);
+        List<String> flags = fraud.check(customerId, loanAmount, monthlyIncome);
         DecisionEngine.Decision decision = DecisionEngine.decide(score, loanAmount);
-        if (monthlyIncome != null && !DecisionEngine.REJECTED.equals(decision.decision())) {
-            BigDecimal instalments = openInstalments(customerId).add(EmiCalculator.monthlyInstallment(
-                loanAmount, DecisionEngine.annualRate(score), tenureMonths));
-            if (!DecisionEngine.affordable(instalments, monthlyIncome)) {
-                decision = new DecisionEngine.Decision(DecisionEngine.REJECTED,
-                    "Instalments would exceed 50% of monthly income");
-            }
+        BigDecimal instalments = openInstalments(customerId).add(EmiCalculator.monthlyInstallment(
+            loanAmount, DecisionEngine.annualRate(score), tenureMonths));
+        if (monthlyIncome != null && !DecisionEngine.REJECTED.equals(decision.decision())
+                && !DecisionEngine.affordable(instalments, monthlyIncome)) {
+            decision = new DecisionEngine.Decision(DecisionEngine.REJECTED,
+                "Instalments would exceed 50% of monthly income");
         }
+        // A fraud signal never auto-approves: the loan waits for an officer.
+        if (!flags.isEmpty() && DecisionEngine.APPROVED.equals(decision.decision())) {
+            decision = new DecisionEngine.Decision(DecisionEngine.PENDING,
+                "Held for fraud review: " + flags.size() + " signal(s)");
+        }
+        RiskEngine.Risk risk = RiskEngine.assess(score, loanAmount, tenureMonths,
+            monthlyIncome == null ? null : instalments, monthlyIncome);
         LoanApplication app = new LoanApplication();
         app.setCustomerId(customerId);
         app.setLoanAmount(loanAmount);
@@ -64,6 +76,9 @@ public class LoanService {
         app.setDecision(decision.decision());
         app.setReason(decision.reason());
         app.setAppliedBy(access.username());
+        app.setRiskScore(risk.score());
+        app.setRiskGrade(risk.grade());
+        app.setFraudFlags(flags.isEmpty() ? null : String.join("; ", flags));
         if (!DecisionEngine.REJECTED.equals(decision.decision())) {
             double rate = DecisionEngine.annualRate(score);
             app.setInterestRate(rate);
@@ -71,6 +86,8 @@ public class LoanService {
         }
         LoanApplication saved = loans.save(app);
         events.save(new LoanEvent(saved.getId(), decision.decision(), access.username(), decision.reason()));
+        notifications.notify(access.username(), "Loan " + saved.getId() + " " + decision.decision(),
+            decision.reason());
         logger.info("Loan {} {} for customerId: {}", saved.getId(), decision.decision(), customerId);
         return saved;
     }
@@ -90,8 +107,10 @@ public class LoanService {
             throw AccessService.conflict("Only a PENDING loan can be reviewed");
         }
         events.save(new LoanEvent(id, decision, access.username(), note));
+        LoanApplication reviewed = find(id);
+        notifications.notify(reviewed.getAppliedBy(), "Loan " + id + " " + decision, note);
         logger.info("Loan {} reviewed: {}", id, decision);
-        return find(id);
+        return reviewed;
     }
 
     public List<LoanApplication> getAllLoans(String decision) {

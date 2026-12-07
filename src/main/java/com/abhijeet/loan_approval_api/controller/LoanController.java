@@ -2,7 +2,9 @@ package com.abhijeet.loan_approval_api.controller;
 
 import com.abhijeet.loan_approval_api.entity.LoanApplication;
 import com.abhijeet.loan_approval_api.entity.LoanEvent;
+import com.abhijeet.loan_approval_api.service.EligibilityService;
 import com.abhijeet.loan_approval_api.service.EmiCalculator;
+import com.abhijeet.loan_approval_api.service.RiskEngine;
 import com.abhijeet.loan_approval_api.service.LoanService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +24,27 @@ public class LoanController {
 
     @Autowired
     private LoanService loanService;
+
+    @Autowired
+    private EligibilityService eligibilityService;
+
+    @Operation(summary = "Check loan eligibility",
+               description = "Maximum amount, rate and instalment this customer could get, without applying")
+    @GetMapping("/eligibility")
+    public EligibilityService.Eligibility eligibility(@RequestParam String customerId,
+            @RequestParam BigDecimal monthlyIncome,
+            @RequestParam(defaultValue = "60") int tenureMonths) {
+        return eligibilityService.check(customerId, monthlyIncome, tenureMonths);
+    }
+
+    @Operation(summary = "Preview risk assessment",
+               description = "Risk score 0-100, grade and the factors behind it, without applying")
+    @GetMapping("/risk-preview")
+    public RiskEngine.Risk riskPreview(@RequestParam String customerId, @RequestParam BigDecimal loanAmount,
+            @RequestParam(defaultValue = "60") int tenureMonths,
+            @RequestParam(required = false) BigDecimal monthlyIncome) {
+        return eligibilityService.riskPreview(customerId, loanAmount, tenureMonths, monthlyIncome);
+    }
 
     @Operation(summary = "Apply for a loan",
                description = "Submit a loan application - returns APPROVED, PENDING or REJECTED")
