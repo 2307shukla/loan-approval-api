@@ -54,6 +54,8 @@ public class SecurityConfig {
                     "/app.js",
                     "/app.css",
                     "/favicon.svg",
+                    "/admin.html",
+                    "/admin.js",
                     "/api/auth/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html",
@@ -66,8 +68,9 @@ public class SecurityConfig {
                 if (h2ConsoleEnabled) {
                     auth.requestMatchers("/h2-console/**").permitAll();
                 }
-                auth.requestMatchers(HttpMethod.PUT, "/api/dispute/resolve/**", "/api/loan/*/review")
-                    .hasRole("ADMIN");
+                auth.requestMatchers(HttpMethod.PUT, "/api/dispute/resolve/**", "/api/loan/*/review",
+                    "/api/documents/*/verify").hasRole("ADMIN");
+                auth.requestMatchers("/api/admin/**").hasRole("ADMIN");
                 auth.anyRequest().authenticated();
             })
             .exceptionHandling(errors -> errors

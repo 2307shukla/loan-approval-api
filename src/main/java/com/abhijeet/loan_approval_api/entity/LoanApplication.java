@@ -29,6 +29,10 @@ public class LoanApplication {
     private String reviewedBy;
     private LocalDateTime reviewedAt;
     private LocalDateTime createdAt;
+    private Integer riskScore;
+    private String riskGrade;
+    @Column(length = 500)
+    private String fraudFlags;
 
     @PrePersist
     protected void onCreate() {
@@ -72,4 +76,13 @@ public class LoanApplication {
     public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
 
     public BigDecimal getAmountRepaid() { return amountRepaid; }
+
+    public Integer getRiskScore() { return riskScore; }
+    public void setRiskScore(Integer riskScore) { this.riskScore = riskScore; }
+
+    public String getRiskGrade() { return riskGrade; }
+    public void setRiskGrade(String riskGrade) { this.riskGrade = riskGrade; }
+
+    public String getFraudFlags() { return fraudFlags; }
+    public void setFraudFlags(String fraudFlags) { this.fraudFlags = fraudFlags; }
 }
